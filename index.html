@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Oranienbaum&family=Russo+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="is-splashing">
 
   <!-- ======================= SVG-СПРАЙТ ИКОНОК ======================= -->
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -56,7 +56,8 @@
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
   <!-- ======================= ПРИЛОЖЕНИЕ ======================= -->
-  <div class="app" id="app">
+  <!-- Пока видна стартовая заставка, приложение недоступно (inert + aria-hidden) -->
+  <div class="app" id="app" inert aria-hidden="true">
 
     <!-- Экран 1: игровое поле (раунды 5×6 и супер-финал 3×3) -->
     <main class="screen screen--board" id="boardScreen">
@@ -93,6 +94,12 @@
     </section>
 
   </div>
+
+  <!-- Стартовая заставка: только крупный заголовок по центру.
+       Закрывается любой клавишей клавиатуры (кроме системных вроде F5 и F12). -->
+  <section class="splash" id="splashScreen" aria-label="Своя игра">
+    <h1 class="splash__title">СВОЯ ИГРА</h1>
+  </section>
 
   <noscript>
     <div class="noscript">Для игры нужен включённый JavaScript. Откройте index.html в современном браузере.</div>
