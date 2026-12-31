@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B3B24">
+  <meta name="description" content="«Своя игра» в новогоднем оформлении: два раунда и супер-финал. Викторина на чистом HTML, CSS и JavaScript.">
+  <title>Своя игра — Новогодний турнир</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B3B24'/%3E%3Cg stroke='%23F1C40F' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M32 10v44M13 21l38 22M13 43l38-22'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Oranienbaum&family=Russo+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ======================= SVG-СПРАЙТ ИКОНОК ======================= -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-snowflake" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1.8v20.4"/>
+          <path d="M3.17 6.9 20.83 17.1"/>
+          <path d="M3.17 17.1 20.83 6.9"/>
+          <path d="M12 5.4 9.5 3.1M12 5.4l2.5-2.3M12 18.6l-2.5 2.3M12 18.6l2.5 2.3"/>
+          <path d="m5.8 8.6-2.6-.7M5.8 8.6 5 5.5M18.2 15.4l2.6.7M18.2 15.4l.8 3.1"/>
+          <path d="m5.8 15.4-2.6.7M5.8 15.4 5 18.5M18.2 8.6l2.6-.7M18.2 8.6l.8-3.1"/>
+        </g>
+      </symbol>
+      <symbol id="i-film" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4.8" width="18" height="14.4" rx="2.4"/>
+          <path d="M7.2 4.8v14.4M16.8 4.8v14.4M3 9.6h4.2M3 14.4h4.2M16.8 9.6H21M16.8 14.4H21"/>
+        </g>
+      </symbol>
+      <symbol id="i-image" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2.6"/>
+          <circle cx="8.4" cy="9.4" r="1.5"/>
+          <path d="m21 15.2-4.8-4.4L5.2 20"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ======================= ФОНОВЫЙ ДЕКОР ======================= -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-decor__glow bg-decor__glow--one"></span>
+    <span class="bg-decor__glow bg-decor__glow--two"></span>
+    <span class="bg-decor__glow bg-decor__glow--three"></span>
+    <svg class="bg-flake bg-flake--left"><use href="#i-snowflake"></use></svg>
+    <svg class="bg-flake bg-flake--right"><use href="#i-snowflake"></use></svg>
+  </div>
+
+  <!-- Падающий снег (canvas, рисуется в snow.js) -->
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- ======================= ПРИЛОЖЕНИЕ ======================= -->
+  <div class="app" id="app">
+
+    <!-- Экран 1: игровое поле (раунды 5×6 и супер-финал 3×3) -->
+    <main class="screen screen--board" id="boardScreen">
+      <div class="board" id="board" role="group" aria-label="Игровое поле" tabindex="-1"></div>
+    </main>
+
+    <!-- Экран 2: вопрос / ответ на весь экран -->
+    <section class="screen screen--question" id="questionScreen" tabindex="-1" aria-label="Экран вопроса" hidden>
+      <header class="q-head">
+        <h2 class="q-head__topic" id="qTopic"></h2>
+        <span class="q-head__value" id="qValue" hidden></span>
+      </header>
+
+      <div class="q-stage">
+
+        <!-- Панель вопроса: медиа (если есть) + текст вопроса -->
+        <div class="q-panel q-panel--question" id="qQuestionPanel">
+          <div class="q-panel__inner" id="qInner">
+            <div class="q-media" id="qMedia" hidden></div>
+            <p class="q-text" id="qText"></p>
+          </div>
+        </div>
+
+        <!-- Панель ответа: проявляется поверх вопроса по Пробелу / Enter -->
+        <div class="q-panel q-panel--answer" id="qAnswerPanel" aria-hidden="true" inert>
+          <div class="q-panel__inner q-panel__inner--answer">
+            <p class="a-text" id="qAnswerText"></p>
+          </div>
+        </div>
+
+      </div>
+
+      <p class="sr-only" id="qLive" aria-live="polite"></p>
+    </section>
+
+  </div>
+
+  <noscript>
+    <div class="noscript">Для игры нужен включённый JavaScript. Откройте index.html в современном браузере.</div>
+  </noscript>
+
+  <!-- Порядок подключения важен: данные → снег → логика → клавиатура -->
+  <script src="questions.js"></script>
+  <script src="snow.js"></script>
+  <script src="app.js"></script>
+  <script src="keyboard.js"></script>
+</body>
+</html>

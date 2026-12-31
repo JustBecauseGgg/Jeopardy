@@ -1,0 +1,1257 @@
+/* ==========================================================================
+   «СВОЯ ИГРА • НОВОГОДНИЙ ТУРНИР» — стили
+   Палитра: изумруд (#0B3B24, #145A32), золото (#F1C40F), тёплый крем.
+
+   Структура:
+     1. Переменные и база
+     2. Фон: свечения, снежинки, canvas со снегом
+     3. Каркас приложения и экраны (поле / вопрос)
+     4. Игровое поле раундов: 5 строк × 6 столбцов
+     5. Супер-финал: сетка 3×3
+     6. Экран вопроса и ответа (полноэкранный SPA)
+     7. Медиа: видео, картинки и заглушки
+     8. Анимации и адаптивность
+   ========================================================================== */
+
+/* ==========================================================================
+   1. ПЕРЕМЕННЫЕ И БАЗА
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  --emerald-950: #041a10;
+  --emerald-900: #0b3b24;
+  --emerald-850: #09301d;
+  --emerald-800: #0e4429;
+  --emerald-700: #145a32;
+  --emerald-600: #1a6b3e;
+  --emerald-500: #23804c;
+
+  --gold: #f1c40f;
+  --gold-bright: #ffe16a;
+  --gold-pale: #fff0b3;
+  --gold-deep: #c79a08;
+  --gold-dark: #856304;
+
+  --cream: #fbf4dc;
+  --text-soft: #cfe3d6;
+  --text-dim: #9dbbaa;
+  --berry: #f29284;
+  --focus: #fff6cc;
+
+  --font-display: "Oranienbaum", Georgia, "Times New Roman", serif;
+  --font-price: "Russo One", "Arial Black", Impact, sans-serif;
+  --font-ui: "Manrope", "Segoe UI", Roboto, Arial, sans-serif;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Отступы и зазоры поля (немного сжимаются на маленьких экранах) */
+  --screen-pad-x: clamp(6px, 1vw, 18px);
+  --screen-pad-y: clamp(6px, 1.2vh, 18px);
+  --board-gap-x: clamp(4px, 0.65vw, 12px);
+  --board-gap-y: clamp(4px, 0.9vh, 12px);
+
+  /* Отступы экрана вопроса */
+  --q-pad-x: clamp(16px, 4vw, 64px);
+  --q-pad-y: clamp(14px, 2.6vh, 30px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--gold);
+  background-color: var(--emerald-900);
+  background-image:
+    radial-gradient(120% 90% at 50% -18%, rgba(241, 196, 15, 0.13) 0%, rgba(241, 196, 15, 0) 48%),
+    radial-gradient(80% 80% at 100% 100%, rgba(26, 107, 62, 0.75) 0%, rgba(26, 107, 62, 0) 62%),
+    radial-gradient(75% 75% at 0% 82%, rgba(20, 90, 50, 0.85) 0%, rgba(20, 90, 50, 0) 64%),
+    linear-gradient(180deg, #051e13 0%, var(--emerald-900) 42%, #0d4027 78%, var(--emerald-700) 100%);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Тонкий новогодний орнамент на фоне */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(30deg, rgba(241, 196, 15, 0.045) 12%, transparent 12.5%, transparent 87%, rgba(241, 196, 15, 0.045) 87.5%, rgba(241, 196, 15, 0.045)),
+    linear-gradient(150deg, rgba(241, 196, 15, 0.045) 12%, transparent 12.5%, transparent 87%, rgba(241, 196, 15, 0.045) 87.5%, rgba(241, 196, 15, 0.045)),
+    linear-gradient(30deg, rgba(241, 196, 15, 0.045) 12%, transparent 12.5%, transparent 87%, rgba(241, 196, 15, 0.045) 87.5%, rgba(241, 196, 15, 0.045)),
+    linear-gradient(150deg, rgba(241, 196, 15, 0.045) 12%, transparent 12.5%, transparent 87%, rgba(241, 196, 15, 0.045) 87.5%, rgba(241, 196, 15, 0.045));
+  background-size: 76px 132px;
+  background-position: 0 0, 0 0, 38px 66px, 38px 66px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--emerald-950);
+  background: var(--gold);
+}
+
+.svg-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: middle;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.noscript {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family: var(--font-ui);
+  font-size: 1.1rem;
+  color: var(--gold);
+  text-align: center;
+  background: var(--emerald-900);
+}
+
+/* ==========================================================================
+   2. ФОН: СВЕЧЕНИЯ, БОЛЬШИЕ СНЕЖИНКИ, CANVAS СО СНЕГОМ
+   ========================================================================== */
+
+.bg-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-decor__glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(12px);
+}
+
+.bg-decor__glow--one {
+  top: -34vh;
+  left: -16vw;
+  width: 58vw;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(35, 128, 76, 0.5) 0%, rgba(35, 128, 76, 0) 66%);
+}
+
+.bg-decor__glow--two {
+  right: -22vw;
+  bottom: -42vh;
+  width: 64vw;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(20, 90, 50, 0.72) 0%, rgba(20, 90, 50, 0) 66%);
+}
+
+.bg-decor__glow--three {
+  top: -20vh;
+  left: 50%;
+  width: 52vw;
+  aspect-ratio: 1.5;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(241, 196, 15, 0.11) 0%, rgba(241, 196, 15, 0) 68%);
+}
+
+.bg-flake {
+  position: absolute;
+  color: var(--gold);
+}
+
+.bg-flake--left {
+  top: 10vh;
+  left: -12vw;
+  width: min(44vw, 640px);
+  aspect-ratio: 1;
+  opacity: 0.055;
+  transform: rotate(12deg);
+}
+
+.bg-flake--right {
+  right: -10vw;
+  bottom: -18vh;
+  width: min(40vw, 580px);
+  aspect-ratio: 1;
+  opacity: 0.045;
+  transform: rotate(-14deg);
+}
+
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   3. КАРКАС ПРИЛОЖЕНИЯ И ЭКРАНЫ (100vw × 100vh, без прокрутки страницы)
+   ========================================================================== */
+
+.app {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.screen:focus {
+  outline: none;
+}
+
+/* ==========================================================================
+   4. ИГРОВОЕ ПОЛЕ РАУНДОВ: 5 СТРОК × 6 СТОЛБЦОВ
+   Слева — темы сверху вниз, справа — стоимости по возрастанию.
+   ========================================================================== */
+
+.screen--board {
+  display: flex;
+  padding: var(--screen-pad-y) var(--screen-pad-x);
+}
+
+.board {
+  display: grid;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--board-gap-y) var(--board-gap-x);
+}
+
+.board:focus {
+  outline: none;
+}
+
+.board--round {
+  grid-template-columns: minmax(0, 1.45fr) repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+
+/* Название темы в левом столбце */
+.topic {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(3px, 0.8vh, 10px) clamp(4px, 0.65vw, 14px);
+  overflow: hidden;
+  text-align: center;
+  background: linear-gradient(180deg, #0c3922 0%, #082b1a 100%);
+  border: 1.5px solid rgba(241, 196, 15, 0.56);
+  border-radius: clamp(8px, 1vw, 14px);
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 16, 10, 0.5),
+    inset 0 1px 0 rgba(255, 240, 179, 0.12),
+    0 5px 14px rgba(0, 0, 0, 0.26);
+}
+
+.topic::before {
+  position: absolute;
+  right: 16%;
+  bottom: -1.5px;
+  left: 16%;
+  height: 2px;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(241, 196, 15, 0.85), transparent);
+  border-radius: 2px;
+}
+
+.topic__title {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: clamp(0.84rem, 11.5cqw, 3rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: 0.025em;
+  color: var(--gold);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-shadow: 0 2px 0 rgba(2, 16, 10, 0.72), 0 0 16px rgba(241, 196, 15, 0.16);
+}
+
+/* Ячейка со стоимостью */
+.cell {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--gold);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 26%),
+    linear-gradient(160deg, #1b6c42 0%, #125232 48%, #0c3d25 100%);
+  border: clamp(1px, 0.15vw, 2px) solid rgba(241, 196, 15, 0.68);
+  border-radius: clamp(8px, 1vw, 14px);
+  box-shadow:
+    inset 0 0 0 1px rgba(4, 24, 15, 0.55),
+    inset 0 2px 0 rgba(255, 240, 179, 0.18),
+    0 clamp(2px, 0.5vh, 5px) 0 rgba(3, 20, 13, 0.74),
+    0 10px 18px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 0.18s var(--ease-out),
+    border-color 0.18s,
+    box-shadow 0.18s,
+    filter 0.18s,
+    background 0.18s;
+}
+
+.cell::before {
+  position: absolute;
+  inset: clamp(3px, 0.38vw, 6px);
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(ellipse at 50% 0%, rgba(241, 196, 15, 0.17) 0%, rgba(241, 196, 15, 0) 62%);
+  border: 1px solid rgba(241, 196, 15, 0.17);
+  border-radius: clamp(5px, 0.6vw, 8px);
+}
+
+.cell:hover:not(:disabled) {
+  z-index: 1;
+  border-color: var(--gold-bright);
+  box-shadow:
+    inset 0 0 0 1px rgba(4, 24, 15, 0.5),
+    inset 0 2px 0 rgba(255, 240, 179, 0.25),
+    0 clamp(4px, 0.8vh, 8px) 0 rgba(3, 20, 13, 0.74),
+    0 16px 28px rgba(0, 0, 0, 0.32),
+    0 0 28px rgba(241, 196, 15, 0.2);
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.cell:active:not(:disabled) {
+  box-shadow:
+    inset 0 0 0 1px rgba(4, 24, 15, 0.5),
+    inset 0 2px 8px rgba(0, 0, 0, 0.32),
+    0 2px 0 rgba(3, 20, 13, 0.74),
+    0 5px 10px rgba(0, 0, 0, 0.25);
+  filter: brightness(0.98);
+  transform: translateY(2px);
+}
+
+.cell:focus-visible,
+.final-card:focus-visible {
+  z-index: 3;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.cell__price {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-price);
+  font-size: clamp(1rem, 32cqw, 4.6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.012em;
+  color: var(--gold);
+  white-space: nowrap;
+  transform: translateY(-0.03em);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .cell:not(.is-played) .cell__price {
+    background: linear-gradient(180deg, #fff7c8 0%, #ffe05c 30%, #f1c40f 58%, #c99b09 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 0 rgba(3, 20, 13, 0.9)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.25));
+  }
+}
+
+/* Сыгранная ячейка: затемнена, перечёркнута, недоступна */
+.cell.is-played,
+.cell:disabled {
+  cursor: default;
+  pointer-events: none;
+  background: linear-gradient(160deg, #0a2b1b 0%, #082318 100%);
+  border-color: rgba(241, 196, 15, 0.14);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  filter: none;
+  transform: none;
+}
+
+.cell.is-played::before {
+  background: none;
+  border-color: rgba(241, 196, 15, 0.08);
+  opacity: 0.5;
+}
+
+.cell.is-played .cell__price {
+  color: rgba(241, 196, 15, 0.26);
+  text-decoration: line-through;
+  text-decoration-color: rgba(241, 196, 15, 0.42);
+  text-decoration-thickness: clamp(1.5px, 0.16vw, 2.5px);
+  background: none;
+  -webkit-text-fill-color: rgba(241, 196, 15, 0.26);
+  filter: none;
+  transform: translateY(-0.03em);
+}
+
+/* ==========================================================================
+   5. СУПЕР-ФИНАЛ: СЕТКА 3×3 (без номеров, крупные контрастные названия)
+   ========================================================================== */
+
+.board--final {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.final-card {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(8px, 2vh, 26px) clamp(8px, 1.8vw, 34px);
+  overflow: hidden;
+  color: var(--gold);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(241, 196, 15, 0.16) 0%, rgba(241, 196, 15, 0) 58%),
+    linear-gradient(160deg, #1c7146 0%, #125334 46%, #0b3723 100%);
+  border: clamp(1.2px, 0.16vw, 2px) solid rgba(241, 196, 15, 0.7);
+  border-radius: clamp(10px, 1.3vw, 18px);
+  box-shadow:
+    inset 0 0 0 1px rgba(3, 20, 13, 0.5),
+    inset 0 2px 0 rgba(255, 240, 179, 0.16),
+    0 clamp(3px, 0.55vh, 6px) 0 rgba(3, 20, 13, 0.72),
+    0 14px 24px rgba(0, 0, 0, 0.26);
+  transition:
+    transform 0.2s var(--ease-out),
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background 0.2s,
+    filter 0.2s;
+}
+
+.final-card:hover:not(:disabled):not(.is-removed) {
+  border-color: var(--gold-bright);
+  box-shadow:
+    inset 0 0 0 1px rgba(3, 20, 13, 0.5),
+    inset 0 2px 0 rgba(255, 240, 179, 0.22),
+    0 clamp(5px, 0.85vh, 8px) 0 rgba(3, 20, 13, 0.72),
+    0 16px 34px rgba(0, 0, 0, 0.3),
+    0 0 28px rgba(241, 196, 15, 0.16);
+  transform: translateY(-2px);
+}
+
+.final-card:active:not(:disabled):not(.is-removed) {
+  transform: translateY(1px);
+}
+
+.final-card__title {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 10.2cqw, 4.8rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: 0.022em;
+  color: var(--gold-bright);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-shadow: 0 2px 0 rgba(3, 20, 13, 0.78), 0 0 22px rgba(241, 196, 15, 0.22);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .final-card:not(.is-played):not(.is-removed) .final-card__title {
+    background: linear-gradient(180deg, #fffce8 0%, #ffec8a 45%, #f8d022 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 0 rgba(3, 20, 13, 0.85)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+  }
+}
+
+/* Убранная тема: затемнена и перечёркнута ровно крест-накрест —
+   две диагональные линии из угла в угол, без лишних полос и линий на тексте. */
+.final-card.is-removed {
+  background: linear-gradient(160deg, #0c3522 0%, #082a1b 55%, #061f14 100%);
+  border-color: rgba(241, 196, 15, 0.22);
+  box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.5), 0 4px 0 rgba(3, 20, 13, 0.6);
+  filter: saturate(0.72);
+  transform: none;
+}
+
+/* Крест из двух линий: SVG растягивается на всю карточку, поэтому линии
+   идут точно из угла в угол при любых пропорциях, а non-scaling-stroke
+   сохраняет одинаковую толщину 6px. */
+.final-card.is-removed::before {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  content: "";
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg stroke='%23f29284' stroke-width='6' stroke-linecap='round'%3E%3Cline x1='0' y1='0' x2='100' y2='100' vector-effect='non-scaling-stroke'/%3E%3Cline x1='100' y1='0' x2='0' y2='100' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.final-card.is-removed .final-card__title {
+  color: rgba(241, 196, 15, 0.46);
+  text-decoration: none;
+  background: none;
+  -webkit-text-fill-color: rgba(241, 196, 15, 0.46);
+  filter: none;
+  text-shadow: none;
+}
+
+.final-card.is-removed:hover {
+  border-color: rgba(241, 196, 15, 0.55);
+}
+
+/* Сыгранная тема: затемнена, перечёркнута, недоступна */
+.final-card.is-played,
+.final-card:disabled {
+  cursor: default;
+  pointer-events: none;
+  background: linear-gradient(160deg, #0a2b1b 0%, #082318 100%);
+  border-color: rgba(241, 196, 15, 0.16);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.5), 0 3px 0 rgba(3, 20, 13, 0.5);
+  filter: none;
+  transform: none;
+}
+
+.final-card.is-played .final-card__title {
+  color: rgba(241, 196, 15, 0.28);
+  text-decoration: line-through;
+  text-decoration-color: rgba(241, 196, 15, 0.36);
+  text-decoration-thickness: clamp(1.5px, 0.16vw, 2.5px);
+  background: none;
+  -webkit-text-fill-color: rgba(241, 196, 15, 0.28);
+  filter: none;
+  text-shadow: none;
+}
+
+/* ==========================================================================
+   6. ЭКРАН ВОПРОСА И ОТВЕТА (ПОЛНОЭКРАННЫЙ SPA-РЕЖИМ)
+   ========================================================================== */
+
+.screen--question {
+  display: flex;
+  flex-direction: column;
+  padding: var(--q-pad-y) var(--q-pad-x);
+  overflow: hidden;
+}
+
+.screen--question:not([hidden]) {
+  animation: questionIn 0.34s var(--ease-out) both;
+}
+
+/* Верхняя строка: тема слева, стоимость справа */
+.q-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: clamp(12px, 2vw, 28px);
+  width: 100%;
+  max-width: 1760px;
+  margin: 0 auto;
+}
+
+.q-head__topic {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, min(2.6vw, 4.2vh), 2.4rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-shadow: 0 2px 0 rgba(2, 16, 10, 0.72), 0 0 18px rgba(241, 196, 15, 0.16);
+}
+
+.q-head__value {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: clamp(64px, 6vw, 104px);
+  height: clamp(36px, 5.2vh, 52px);
+  padding: 0 clamp(12px, 1.2vw, 20px);
+  font-family: var(--font-price);
+  font-size: clamp(1.15rem, min(1.9vw, 3.2vh), 1.8rem);
+  font-weight: 400;
+  line-height: 1;
+  color: #16240f;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffe778 0%, #f1c40f 56%, #d2a106 100%);
+  border: 1px solid rgba(255, 240, 179, 0.82);
+  border-radius: clamp(8px, 0.8vw, 12px);
+  box-shadow: 0 3px 0 #7f5f02, 0 8px 18px rgba(241, 196, 15, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Сцена: панели вопроса и ответа лежат в одной ячейке grid и сменяют друг друга */
+.q-stage {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  max-width: 1760px;
+  min-height: 0;
+  margin: 0 auto;
+  padding-top: clamp(6px, 1.4vh, 18px);
+  overflow: hidden;
+}
+
+.q-panel {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(4px, 1.2vh, 16px) clamp(0px, 0.5vw, 10px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(241, 196, 15, 0.4) transparent;
+  scrollbar-width: thin;
+  transition: opacity 0.28s ease, transform 0.38s var(--ease-out), visibility 0s linear 0s;
+}
+
+.q-panel__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: clamp(10px, 1.8vh, 22px);
+  width: 100%;
+  max-width: 1460px;
+  margin: auto;
+}
+
+/* --- Вопрос --- */
+.q-text {
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: clamp(1.38rem, min(3.4vw, 5.6vh), 4rem);
+  font-weight: 700;
+  line-height: 1.26;
+  letter-spacing: 0.004em;
+  color: var(--gold-pale);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  white-space: pre-line;
+  text-shadow: 0 2px 0 rgba(3, 20, 13, 0.45), 0 0 26px rgba(241, 196, 15, 0.12);
+}
+
+/* Вопрос с медиа: по умолчанию медиа сверху, текст снизу */
+.q-panel__inner.has-media {
+  max-width: 1660px;
+}
+
+.q-panel__inner.has-media .q-media {
+  width: 100%;
+  max-width: min(100%, 760px);
+  margin: 0 auto;
+}
+
+.q-panel__inner.has-media .q-text {
+  max-width: 1000px;
+  font-size: clamp(1.18rem, min(3vw, 4.2vh), 2.6rem);
+  line-height: 1.3;
+}
+
+/* --- Ответ --- */
+.q-panel--answer {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+}
+
+.q-panel__inner--answer {
+  max-width: 1520px;
+  justify-items: center;
+}
+
+.a-text {
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, min(3.7vw, 6.2vh), 4.1rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 0.012em;
+  color: var(--gold-pale);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  white-space: pre-line;
+  text-shadow: 0 2px 0 rgba(2, 16, 10, 0.6), 0 0 30px rgba(241, 196, 15, 0.18);
+}
+
+/* Текст вопроса — сплошной ровный цвет (var(--gold-pale)) и мягкая тень из
+   правила .q-text выше: без градиентов, background-clip: text и фильтров.
+   Градиентная заливка осталась только у ответа. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .a-text {
+    background: linear-gradient(180deg, #fffdf0 0%, #ffe98a 45%, #f6ce1c 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 0 rgba(2, 16, 10, 0.66)) drop-shadow(0 10px 26px rgba(0, 0, 0, 0.3));
+  }
+}
+
+/* Смена вопроса на ответ: вопрос плавно уходит вверх, ответ проявляется */
+.screen--question.is-answer .q-panel--question {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-26px) scale(0.985);
+  transition: opacity 0.26s ease, transform 0.34s ease, visibility 0s linear 0.3s;
+}
+
+.screen--question.is-answer .q-panel--answer {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.4s ease 0.08s, transform 0.5s var(--ease-out) 0.08s, visibility 0s linear 0s;
+}
+
+/* ==========================================================================
+   7. МЕДИА: ВИДЕО, КАРТИНКИ И ЗАГЛУШКИ
+   ========================================================================== */
+
+.q-media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.2vh, 14px);
+  width: 100%;
+  min-width: 0;
+}
+
+.video-frame,
+.image-frame {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  background: #03150d;
+  border: 1.5px solid rgba(241, 196, 15, 0.56);
+  border-radius: clamp(10px, 1.1vw, 18px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 240, 179, 0.12);
+}
+
+.video-frame {
+  aspect-ratio: 16 / 9;
+}
+
+.image-frame {
+  aspect-ratio: 16 / 10;
+}
+
+/* Если файл не найден, высоту задаёт сама заглушка, а не фиксированные пропорции */
+.video-frame.is-missing,
+.image-frame.is-missing {
+  aspect-ratio: auto;
+}
+
+.video-frame.is-loading::after,
+.image-frame.is-loading::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  text-align: center;
+  letter-spacing: 0.04em;
+  content: "Загружаем медиафайл…";
+  background:
+    repeating-linear-gradient(135deg, rgba(241, 196, 15, 0.035) 0 10px, rgba(0, 0, 0, 0) 10px 20px),
+    linear-gradient(160deg, #0a2f1e 0%, #062115 100%);
+}
+
+.question-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  accent-color: var(--gold);
+}
+
+.question-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #03150d;
+}
+
+.media-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.1vh, 12px);
+  width: 100%;
+  padding: clamp(14px, 2.4vh, 26px) clamp(14px, 2vw, 28px);
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(241, 196, 15, 0.11) 0%, rgba(241, 196, 15, 0) 58%),
+    repeating-linear-gradient(135deg, rgba(241, 196, 15, 0.035) 0 10px, rgba(0, 0, 0, 0) 10px 20px),
+    linear-gradient(160deg, #0a2f1e 0%, #062115 100%);
+}
+
+.media-placeholder__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(38px, 6vh, 56px);
+  height: clamp(38px, 6vh, 56px);
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  color: var(--gold);
+  background: rgba(241, 196, 15, 0.1);
+  border: 1px dashed rgba(241, 196, 15, 0.62);
+  border-radius: 50%;
+  box-shadow: 0 0 24px rgba(241, 196, 15, 0.12);
+}
+
+.media-placeholder__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(0.86rem, 1.15vw, 1.12rem);
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--gold-bright);
+  letter-spacing: 0.01em;
+}
+
+.media-placeholder__desc {
+  display: -webkit-box;
+  max-width: 52ch;
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(0.74rem, 0.95vw, 0.95rem);
+  line-height: 1.42;
+  color: var(--text-soft);
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.media-placeholder__path {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: clamp(0.6rem, 0.74vw, 0.74rem);
+  line-height: 1.4;
+  color: rgba(255, 240, 179, 0.68);
+  letter-spacing: 0.01em;
+}
+
+.media-placeholder__path code {
+  padding: 2px 6px;
+  color: var(--gold-pale);
+  overflow-wrap: anywhere;
+  background: rgba(4, 24, 15, 0.58);
+  border: 1px solid rgba(241, 196, 15, 0.24);
+  border-radius: 6px;
+}
+
+/* Вопрос с медиа на широких альбомных экранах: медиа слева, текст справа */
+@media (min-width: 760px) and (min-aspect-ratio: 5 / 4) {
+  .q-panel__inner.has-media {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    align-items: center;
+    gap: clamp(20px, 2.8vw, 56px);
+    max-width: 1660px;
+  }
+
+  .q-panel__inner.has-media .q-media {
+    max-width: none;
+    margin: 0;
+  }
+
+  .q-panel__inner.has-media .q-text {
+    justify-self: stretch;
+    max-width: none;
+    font-size: clamp(1.1rem, min(2.15vw, 3.9vh), 2.4rem);
+    line-height: 1.3;
+    text-align: left;
+  }
+
+  /* Видео и картинка одновременно: обе рамки делят высоту сцены,
+     сохраняют свои пропорции и не вызывают прокрутку. */
+  .q-panel__inner.has-multiple-media {
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+  }
+
+  .q-media.has-multiple {
+    display: grid;
+    grid-template-rows: minmax(0, 9fr) minmax(0, 10fr);
+    align-items: center;
+    justify-items: center;
+    gap: clamp(6px, 1.1vh, 12px);
+    height: 100%;
+    min-height: 0;
+  }
+
+  .q-media.has-multiple .video-frame,
+  .q-media.has-multiple .image-frame {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
+}
+
+/* --- Вопрос-картинка без текста: только изображение строго по центру экрана.
+   Шапка (тема и стоимость) остаётся поверх в углах, сцена занимает весь экран,
+   а изображение вписывается в 70% ширины и высоты экрана и не искажается. --- */
+.screen--question.is-image-only {
+  padding: 0;
+}
+
+.screen--question.is-image-only .q-head {
+  position: absolute;
+  top: var(--q-pad-y);
+  right: var(--q-pad-x);
+  left: var(--q-pad-x);
+  z-index: 3;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+}
+
+.screen--question.is-image-only .q-stage {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.q-panel__inner.is-image-only {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: auto;
+  max-width: none;
+}
+
+.q-panel__inner.is-image-only .q-text {
+  display: none;
+}
+
+.q-panel__inner.is-image-only .q-media {
+  width: auto;
+  max-width: 70vw;
+  margin: 0;
+  gap: 0;
+}
+
+.q-panel__inner.is-image-only .image-frame {
+  width: 70vw;
+  max-width: 70vw;
+  height: 70vh;
+  max-height: 70vh;
+  aspect-ratio: auto;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.q-panel__inner.is-image-only .question-image {
+  width: 100%;
+  height: 100%;
+  max-width: 70vw;
+  max-height: 70vh;
+  object-fit: contain;
+  background: transparent;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.42));
+}
+
+/* ==========================================================================
+   8. АНИМАЦИИ
+   ========================================================================== */
+
+@keyframes tileIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes questionIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.992); }
+  to { opacity: 1; transform: none; }
+}
+
+.board.is-entering .topic,
+.board.is-entering .cell,
+.board.is-entering .final-card {
+  animation: tileIn 0.42s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 16ms + 24ms);
+}
+
+/* ==========================================================================
+   9. АДАПТИВНОСТЬ
+   ========================================================================== */
+
+/* Невысокие альбомные экраны (телефоны, узкие окна) */
+@media (max-height: 520px) {
+  :root {
+    --screen-pad-x: 6px;
+    --screen-pad-y: 5px;
+    --board-gap-x: 4px;
+    --board-gap-y: 4px;
+    --q-pad-x: clamp(14px, 4vw, 40px);
+    --q-pad-y: 10px;
+  }
+
+  .q-head__topic {
+    font-size: clamp(1rem, 4.4vh, 1.5rem);
+  }
+
+  .q-head__value {
+    min-width: 56px;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 1.05rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 0 #7f5f02, 0 6px 12px rgba(241, 196, 15, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .q-stage {
+    padding-top: 6px;
+  }
+
+  .q-text {
+    line-height: 1.22;
+  }
+
+  .cell.is-played .cell__price,
+  .final-card.is-played .final-card__title {
+    text-decoration-thickness: 1.5px;
+  }
+
+  .media-placeholder {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+
+  .media-placeholder__icon {
+    width: 34px;
+    height: 34px;
+    font-size: 0.95rem;
+  }
+}
+
+/* Телефоны и очень узкие окна */
+@media (max-width: 480px) {
+  .topic {
+    padding: 4px 2px;
+    border-width: 1px;
+    border-radius: 8px;
+  }
+
+  .topic__title {
+    letter-spacing: 0.012em;
+  }
+
+  .cell {
+    border-radius: 8px;
+  }
+
+  .cell::before {
+    inset: 3px;
+    border-radius: 5px;
+  }
+
+  .final-card {
+    padding: 8px 4px;
+    border-radius: 10px;
+  }
+
+  .final-card__title {
+    letter-spacing: 0.012em;
+    line-height: 1.06;
+  }
+
+  .q-head {
+    gap: 10px;
+  }
+
+  .q-head__topic {
+    letter-spacing: 0.025em;
+  }
+
+  .q-head__value {
+    min-width: 58px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 1.05rem;
+  }
+
+  .q-panel {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .a-text {
+    line-height: 1.14;
+  }
+}
+
+@media (max-width: 370px) {
+  :root {
+    --screen-pad-x: 4px;
+    --screen-pad-y: 4px;
+    --board-gap-x: 3px;
+    --board-gap-y: 3px;
+    --q-pad-x: 12px;
+  }
+
+  .final-card {
+    padding: 6px 3px;
+  }
+
+  .final-card__title {
+    letter-spacing: 0.005em;
+  }
+
+  /* Узкий портрет: чуть меньше отступы и трекинг, чтобы длинные темы
+     («Продолжи выражение») не рвались с одинокой буквой на третьей строке. */
+  .topic {
+    padding-right: 2px;
+    padding-left: 2px;
+  }
+
+  .topic__title {
+    font-size: clamp(0.8rem, 11.5cqw, 3rem);
+    letter-spacing: 0.01em;
+  }
+}
+
+/* Уважение к настройке «уменьшить движение» */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
