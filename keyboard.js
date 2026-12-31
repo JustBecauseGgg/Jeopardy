@@ -5,6 +5,11 @@
 
   КЛАВИШИ (работают в английской и русской раскладке):
 
+    На стартовой заставке:
+      любая клавиша       — закрыть заставку и открыть Раунд 1
+                            (кроме системных F1–F12 вроде F5 и F12,
+                            одиночных Shift/Ctrl/Alt и сочетаний с Ctrl/Alt/Meta)
+
     На игровом поле:
       1 / 2 / 3           — Раунд 1 / Раунд 2 / Супер-финал
       Enter / Пробел      — открыть вопрос, на котором сейчас фокус
@@ -61,6 +66,22 @@
   };
 
   const NAV_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+
+  // Одиночные клавиши-модификаторы не закрывают заставку.
+  const SPLASH_IGNORE_KEYS = [
+    "Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "OS", "ContextMenu"
+  ];
+
+  /**
+   * «Системные» клавиши, нажатие которых не должно закрывать заставку:
+   * F1–F12 (F5 — обновление страницы, F11 — полный экран, F12 — инструменты
+   * разработчика) и одиночные модификаторы.
+   */
+  function isSplashSystemKey(event) {
+    const key = String(event.key || "");
+    if (SPLASH_IGNORE_KEYS.indexOf(key) !== -1) return true;
+    return /^F([1-9]|1[0-2])$/.test(key);
+  }
 
   /**
    * Проверяет, соответствует ли событие действию.
@@ -150,9 +171,22 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented) return;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.repeat) return;
     if (isTypingTarget(event.target)) return;
+
+    // -----------------------------------------------------------------------
+    // 0. Открыта стартовая заставка: её закрывает любая клавиша, кроме
+    //    системных (F5, F12 и т. п.) и браузерных сочетаний с Ctrl/Alt/Meta.
+    // -----------------------------------------------------------------------
+    if (app.isSplashVisible()) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isSplashSystemKey(event)) return;
+      consume(event);
+      app.dismissSplash();
+      return;
+    }
+
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const active = document.activeElement;
 
