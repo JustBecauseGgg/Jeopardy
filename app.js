@@ -18,6 +18,8 @@
 
   const byId = (id) => document.getElementById(id);
   const els = {
+    app: byId("app"),
+    splash: byId("splashScreen"),
     boardScreen: byId("boardScreen"),
     board: byId("board"),
     questionScreen: byId("questionScreen"),
@@ -65,11 +67,16 @@
      *   playableVideo: HTMLVideoElement | null
      * }}
      */
-    question: null
+    question: null,
+    /** Видна ли стартовая заставка (или она ещё плавно исчезает). */
+    splashVisible: false
   };
   STAGES.forEach((stage) => { state.played[stage.id] = new Set(); });
 
   let questionToken = 0;
+  let splashTimer = 0;
+  /** Длительность плавного исчезновения заставки (совпадает с transition в styles.css). */
+  const SPLASH_FADE_MS = 620;
 
   // -------------------------------------------------------------------------
   // Вспомогательные функции
@@ -238,6 +245,62 @@
     }
     els.board.focus({ preventScroll: true });
     return false;
+  }
+
+  // -------------------------------------------------------------------------
+  // Стартовая заставка
+  // -------------------------------------------------------------------------
+
+  /**
+   * Показать полноэкранную заставку «Своя игра». Пока она на экране,
+   * приложение недоступно (inert + aria-hidden), а снег рисуется поверх неё.
+   */
+  function showSplash() {
+    if (!els.splash) return false;
+
+    window.clearTimeout(splashTimer);
+    splashTimer = 0;
+    state.splashVisible = true;
+
+    // Снимаем фокус с поля до того, как приложение станет inert и aria-hidden.
+    const active = document.activeElement;
+    if (active && active !== document.body && typeof active.blur === "function") active.blur();
+
+    els.splash.hidden = false;
+    els.splash.classList.remove("is-hiding");
+    document.body.classList.add("is-splashing");
+    if (els.app) {
+      els.app.setAttribute("inert", "");
+      els.app.setAttribute("aria-hidden", "true");
+    }
+    return true;
+  }
+
+  /**
+   * Закрыть заставку по любой клавише: она плавно растворяется, открывая
+   * игровое поле Раунда 1, а фокус возвращается на первую доступную ячейку.
+   */
+  function dismissSplash() {
+    if (!state.splashVisible || !els.splash) return false;
+    state.splashVisible = false;
+
+    els.splash.classList.add("is-hiding");
+    if (els.app) {
+      els.app.removeAttribute("inert");
+      els.app.removeAttribute("aria-hidden");
+    }
+    if (!state.question) focusFirstAvailable(false);
+
+    const reducedMotion = typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.clearTimeout(splashTimer);
+    splashTimer = window.setTimeout(() => {
+      splashTimer = 0;
+      els.splash.hidden = true;
+      els.splash.classList.remove("is-hiding");
+      document.body.classList.remove("is-splashing");
+    }, reducedMotion ? 0 : SPLASH_FADE_MS);
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -637,7 +700,8 @@
     els.questionScreen.hidden = true;
     els.boardScreen.hidden = false;
     renderBoard({ animate: true });
-    focusFirstAvailable(false);
+    // Полный сброс возвращает игру к самому началу — снова показываем заставку.
+    showSplash();
     return true;
   }
 
@@ -700,6 +764,8 @@
   window.QuizApp = Object.freeze({
     isQuestionOpen: () => Boolean(state.question),
     isAnswerVisible: () => Boolean(state.question && state.question.answerVisible),
+    isSplashVisible: () => state.splashVisible,
+    dismissSplash,
     revealAnswer,
     closeQuestion: () => closeQuestion(),
     toggleVideo,
@@ -710,5 +776,6 @@
   });
 
   renderBoard({ animate: true });
-  focusFirstAvailable(false);
+  // При открытии страницы всегда показываем стартовую заставку.
+  if (!showSplash()) focusFirstAvailable(false);
 })();
